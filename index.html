@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Patient App</title>
+
+<style>
+body { display:flex; margin:0; font-family:Arial; }
+.sidebar { width:220px; background:#1e293b; color:white; }
+.nav-item { padding:15px; cursor:pointer; }
+.nav-item.active { background:#334155; }
+.main { flex:1; padding:20px; }
+
+.section { display:none; }
+.section.active { display:block; }
+
+input, select, textarea {
+    width:100%;
+    padding:10px;
+    margin:5px 0;
+}
+
+button {
+    padding:10px;
+    background:blue;
+    color:white;
+    border:none;
+}
+
+table { width:100%; }
+td, th { padding:10px; border-bottom:1px solid #ccc; }
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+    <div class="nav-item active" onclick="switchTab('add', event)">Add Patient</div>
+    <div class="nav-item" onclick="switchTab('view', event)">View Patients</div>
+</div>
+
+<div class="main">
+
+<!-- ADD -->
+<div id="add-section" class="section active">
+<h2>Add Patient</h2>
+
+<form onsubmit="handleFormSubmit(event)">
+<input id="fName" placeholder="First Name" required>
+<input id="lName" placeholder="Last Name" required>
+<input id="dob" type="date" required>
+
+<select id="gender" required>
+<option value="">Gender</option>
+<option>Male</option>
+<option>Female</option>
+</select>
+
+<input id="mobile" placeholder="Mobile" required>
+<input id="aadhaar" placeholder="Aadhaar">
+<input id="state" placeholder="State" required>
+<input id="pincode" placeholder="Pincode" required>
+<textarea id="address" placeholder="Address"></textarea>
+
+<button type="submit">Save</button>
+</form>
+</div>
+
+<!-- VIEW -->
+<div id="view-section" class="section">
+<h2>Patients</h2>
+
+<input id="searchInput" placeholder="Search..." onkeyup="filterTable()">
+
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Name</th>
+<th>Gender</th>
+<th>Mobile</th>
+<th>State</th>
+</tr>
+</thead>
+
+<tbody id="tableBody"></tbody>
+</table>
+
+</div>
+
+</div>
+
+<script>
+
+let patients = [];
+
+/* ---------- LOAD ---------- */
+window.onload = loadPatients;
+
+async function loadPatients() {
+    const res = await fetch("http://localhost:5000/patients");
+    patients = await res.json();
+    renderTable(patients);
+}
+
+/* ---------- ADD ---------- */
+async function handleFormSubmit(e) {
+    e.preventDefault();
+
+    try {
+        const data = {
+            firstName: fName.value,
+            lastName: lName.value,
+            dob: dob.value,
+            gender: gender.value,
+            mobile: mobile.value,
+            aadhaar: aadhaar.value,
+            state: state.value,
+            pincode: pincode.value,
+            address: address.value
+        };
+
+        console.log("Sending:", data);
+
+        const res = await fetch("http://localhost:5000/add", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(data)
+        });
+
+        const result = await res.json();
+        console.log("Response:", result);
+
+        alert("Patient Added");
+
+        e.target.reset();
+
+        await loadPatients();
+
+        // FIXED HERE ✅
+        switchTab('view', e);
+
+    } catch (err) {
+        console.error(err);
+        alert("Error occurred");
+    }
+}
+
+/* ---------- TABLE ---------- */
+function renderTable(data) {
+    const tbody = document.getElementById("tableBody");
+    tbody.innerHTML = "";
+
+    data.forEach(p => {
+        const row = `
+        <tr>
+            <td>${p.patientId}</td>
+            <td>${p.firstName} ${p.lastName}</td>
+            <td>${p.gender}</td>
+            <td>${p.mobile}</td>
+            <td>${p.state}</td>
+        </tr>`;
+        tbody.innerHTML += row;
+    });
+}
+
+/* ---------- SEARCH ---------- */
+async function filterTable() {
+    const q = searchInput.value;
+
+    if (!q) return renderTable(patients);
+
+    const res = await fetch(`http://localhost:5000/search/${q}`);
+    const data = await res.json();
+
+    renderTable(data);
+}
+
+/* ---------- NAV ---------- */
+function switchTab(tab, e) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById(tab + "-section").classList.add('active');
+
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+    if (e) e.target.classList.add('active');
+}
+
+</script>
+
+</body>
+</html>

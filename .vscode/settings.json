@@ -1,0 +1,5 @@
+{
+  "typescript.preferences.includePackageJsonAutoImports": "off",
+  "typescript.preferences.excludeLibraryFromAutoImports": ["node_modules"],
+  "typescript.validate.enable": false
+}
